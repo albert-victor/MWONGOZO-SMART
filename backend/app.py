@@ -27,7 +27,7 @@ from mwongozo_smart.exam_lookup.acsee_service import (
     necta_acsee_to_student_result,
     student_result_to_api_input,
 )
-from mwongozo_smart.loan_guidance import build_loan_guidance
+from mwongozo_smart.exam_lookup.constants import ACSEE_YEAR_MIN, CSEE_YEAR_MIN, EXAM_LOOKUP_YEAR_MAX
 from mwongozo_smart.loan_tracking import (
     build_loan_tracking,
     list_demo_references,
@@ -35,6 +35,7 @@ from mwongozo_smart.loan_tracking import (
     normalize_heslb_ref,
 )
 from mwongozo_smart.utils.combination_helper import COMBINATION_MAP
+from mwongozo_smart.utils.grade_converter import resolve_a_level_scheme
 from mwongozo_smart.services.auth_deps import get_auth_token, get_or_set_session_id
 from mwongozo_smart.services.auth_service import resolve_user
 from mwongozo_smart.services.profile_service import capture_after_recommend
@@ -142,9 +143,15 @@ class StudentInput(BaseModel):
 
     def to_student_result(self) -> StudentResult:
         # Convert request JSON into the internal model used by the engine.
+        resolved_scheme, scheme_warnings = resolve_a_level_scheme(
+            self.a_level_scheme,
+            exam_year=self.exam_year if self.pathway == AdmissionPathway.A_LEVEL else None,
+        )
+        notes = list(self.notes)
+        notes.extend(scheme_warnings)
         return StudentResult(
             pathway=self.pathway,
-            a_level_scheme=self.a_level_scheme,
+            a_level_scheme=resolved_scheme,
             a_level_subjects=[SubjectGrade(**item.model_dump()) for item in self.a_level_subjects],
             o_level_subjects=[SubjectGrade(**item.model_dump()) for item in self.o_level_subjects],
             combination=self.combination,
@@ -153,7 +160,7 @@ class StudentInput(BaseModel):
             language=self.language,
             equivalent_qualification=self.equivalent_qualification,
             csee_division=self.csee_division,
-            notes=self.notes,
+            notes=notes,
         )
 
 
@@ -297,6 +304,11 @@ def meta() -> dict[str, object]:
         "institutions_covered": sorted({programme.institution_code for programme in PROGRAMMES}),
         "pathways_supported": [item.value for item in AdmissionPathway],
         "a_level_schemes": [item.value for item in ALevelScheme],
+        "exam_lookup": {
+            "year_max": EXAM_LOOKUP_YEAR_MAX,
+            "csee_year_min": CSEE_YEAR_MIN,
+            "acsee_year_min": ACSEE_YEAR_MIN,
+        },
     }
     try:
         from mwongozo_smart.db.config import catalogue_read_mode, catalogue_write_mode
@@ -606,6 +618,7 @@ async def student_acsee_lookup(payload: AcseeLookupRequest) -> dict[str, object]
             "input": student_result_to_api_input(student_result),
             "tcu_points": principal.total_points,
             "principal_count": principal.principal_count,
+            "a_level_scheme": student_result.a_level_scheme.value,
         }
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"detail": str(exc)})

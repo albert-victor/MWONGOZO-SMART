@@ -139,14 +139,10 @@ class CseeResultService:
 
         try:
             upstream = resolve_csee_data_source(year)
-            # NECTA reliably publishes a year index; for TETEA we skip the index probe
-            # (TETEA stopped publishing year indices for 2019+ even though centre pages still exist).
             if upstream is CseeUpstream.NECTA_ONLINESYS and not await self.year_is_available(year):
-                raise ValueError(
-                    f"Matokeo ya CSEE mwaka {year} hayapatikani kwenye mfumo wa NECTA online (rejeleo limeondolewa au halipo). "
-                    f"{NECTA_ONLINE_HINT_SW} "
-                    f"\nEnglish: CSEE results for {year} are not available on the NECTA online portal (index missing). "
-                    f"{NECTA_ONLINE_HINT_EN}"
+                logger.warning(
+                    "CSEE year %s index missing on NECTA hosts; continuing with direct centre page fetch",
+                    year,
                 )
 
             candidates = csee_centre_page_url_candidates(year, centre, necta_base_url=self._base)

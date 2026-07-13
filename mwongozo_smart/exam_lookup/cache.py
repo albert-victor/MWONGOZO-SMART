@@ -5,6 +5,12 @@ from pathlib import Path
 from typing import Any
 
 from mwongozo_smart.exam_lookup.models import NectaAcseeResult, NectaCseeResult, NectaSchoolLink
+from mwongozo_smart.exam_lookup.validation import (
+    acsee_cache_quality,
+    csee_cache_quality,
+    validate_acsee_result,
+    validate_csee_result,
+)
 
 DEFAULT_CSEE_CACHE_PATH = Path(__file__).resolve().parent.parent / "data" / "necta_csee_cache.sqlite3"
 DEFAULT_ACSEE_CACHE_PATH = Path(__file__).resolve().parent.parent / "data" / "necta_acsee_cache.sqlite3"
@@ -56,6 +62,10 @@ class NectaLookupCache:
         return NectaCseeResult.model_validate_json(row["payload"])
 
     def put_result(self, exam_year: int, candidate_norm: str, result: NectaCseeResult) -> None:
+        validate_csee_result(result, exam_year=exam_year, candidate_norm=candidate_norm)
+        existing = self.get_result(exam_year, candidate_norm)
+        if existing is not None and csee_cache_quality(existing) > csee_cache_quality(result):
+            return
         self.ensure_schema()
         payload = result.model_dump_json()
         with self._connect() as connection:
@@ -166,6 +176,10 @@ class NectaAcseeCache:
         return NectaAcseeResult.model_validate_json(row["payload"])
 
     def put_result(self, exam_year: int, candidate_norm: str, result: NectaAcseeResult) -> None:
+        validate_acsee_result(result, exam_year=exam_year, candidate_norm=candidate_norm)
+        existing = self.get_result(exam_year, candidate_norm)
+        if existing is not None and acsee_cache_quality(existing) > acsee_cache_quality(result):
+            return
         self.ensure_schema()
         payload = result.model_dump_json()
         with self._connect() as connection:

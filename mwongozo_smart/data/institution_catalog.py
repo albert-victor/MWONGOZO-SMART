@@ -31,6 +31,9 @@ _INSTITUTION_ALLOWED_CATEGORIES: dict[str, frozenset[ProgrammeCategory]] = {
 # TCU colleges that offer bachelor education degrees only (no TVET / business clusters).
 _EDUCATION_BACHELOR_ONLY_INSTITUTIONS: frozenset[str] = frozenset({"MUCE"})
 
+# Campuses with no health sciences programmes (TCU guidebook corrections).
+_NO_HEALTH_INSTITUTIONS: frozenset[str] = frozenset({"SAUT"})
+
 
 def normalize_institution_code(raw: str) -> str:
     return raw.strip().upper().replace(" ", "")
@@ -51,6 +54,8 @@ def is_programme_allowed_for_institution(programme: Programme) -> bool:
             programme.award_level == ProgrammeAwardLevel.BACHELOR
             and programme.category == ProgrammeCategory.EDUCATION
         )
+    if code in _NO_HEALTH_INSTITUTIONS and programme.category == ProgrammeCategory.HEALTH:
+        return False
     allowed = _INSTITUTION_ALLOWED_CATEGORIES.get(code)
     if allowed is None:
         return True

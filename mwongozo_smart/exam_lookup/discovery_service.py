@@ -98,6 +98,7 @@ class ExamDiscoveryService:
                 "pathway": "a_level",
                 "principal_points": principal.total_points,
                 "principal_count": principal.principal_count,
+                "a_level_scheme": student.a_level_scheme.value,
             },
         }
 
@@ -160,6 +161,11 @@ class ExamDiscoveryService:
                 "pathway": "a_level",
                 "principal_points": acsee_bundle["tcu_points"],
                 "principal_count": acsee_bundle["principal_count"],
+                "a_level_scheme": (
+                    acsee_bundle["input"]["a_level_scheme"]
+                    if isinstance(acsee_bundle.get("input"), dict)
+                    else None
+                ),
             },
             "recommendations_bundle": recommendations_bundle,
         }

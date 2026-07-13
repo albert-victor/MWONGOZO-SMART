@@ -34,10 +34,12 @@ from mwongozo_smart.exam_lookup.sources.source_router import (
     acsee_centre_page_url_candidates,
     acsee_year_index_probe_url,
     acsee_year_index_url_candidates,
+    necta_result_hosts,
     resolve_acsee_data_source,
 )
 from mwongozo_smart.exam_lookup.sources.tetea_acsee_parser import parse_tetea_acsee_index_links
 from mwongozo_smart.utils.combination_helper import infer_combination, normalize_subject_name
+from mwongozo_smart.utils.grade_converter import resolve_a_level_scheme
 
 logger = logging.getLogger(__name__)
 
@@ -94,9 +96,15 @@ def necta_acsee_to_student_result(
         ]
         combo = infer_combination(principal_names)
 
+    resolved_scheme, scheme_warnings = resolve_a_level_scheme(
+        a_level_scheme,
+        exam_year=acsee.exam_year,
+    )
+    notes.extend(scheme_warnings)
+
     return StudentResult(
         pathway=AdmissionPathway.A_LEVEL,
-        a_level_scheme=a_level_scheme,
+        a_level_scheme=resolved_scheme,
         a_level_subjects=a_level_subjects,
         o_level_subjects=[],
         combination=combo,
@@ -163,6 +171,14 @@ class AcseeResultService:
             return self._cache.upsert_school_links(exam_year, links, source_page=url)
 
         urls: list[str] = [acsee_index_url(self._base, exam_year)]
+        for host in necta_result_hosts(exam_year):
+            base = host.rstrip("/")
+            if base == self._base.rstrip("/"):
+                continue
+            urls.append(acsee_index_url(base, exam_year))
+            for ch in string.ascii_lowercase:
+                urls.append(acsee_index_letter_url(base, exam_year, ch))
+
         for ch in string.ascii_lowercase:
             urls.append(acsee_index_letter_url(self._base, exam_year, ch))
 
@@ -216,13 +232,10 @@ class AcseeResultService:
                 await self.refresh_centre_index(exam_year)
 
             upstream = resolve_acsee_data_source(exam_year)
-            # NECTA reliably publishes a year index; TETEA stopped publishing year indices for recent years
-            # (e.g. ACSEE 2020) even though individual centre pages still exist, so we skip the probe.
             if upstream is AcseeUpstream.NECTA_ONLINESYS and not await self.year_has_acsee(exam_year):
-                raise ValueError(
-                    f"Matokeo ya ACSEE mwaka {exam_year} hayapatikani kwenye mfumo wa NECTA online. {NECTA_ONLINE_HINT_SW} "
-                    f"\nEnglish: ACSEE results for {exam_year} are not published on the NECTA online portal. "
-                    f"{NECTA_ONLINE_HINT_EN}"
+                logger.warning(
+                    "ACSEE year %s index missing on NECTA hosts; continuing with direct centre page fetch",
+                    exam_year,
                 )
 
             candidates = acsee_centre_page_url_candidates(exam_year, centre, necta_base_url=self._base)

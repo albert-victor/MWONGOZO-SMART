@@ -77,3 +77,31 @@ def test_muce_drops_business_diploma_and_non_education_bachelor():
     )
     assert apply_institution_catalog_rules(business_diploma) is None
     assert apply_institution_catalog_rules(science_bachelor) is None
+
+
+def test_saut_mwanza_has_no_health_programmes():
+    saut = [p for p in PROGRAMMES if p.institution_code == "SAUT"]
+    assert saut
+    assert not any(p.category == ProgrammeCategory.HEALTH for p in saut)
+    names = " ".join(p.name.lower() for p in saut)
+    assert "medicine" not in names
+    assert "medical laboratory" not in names
+    assert "public health" not in names
+
+
+def test_saut_health_programme_is_dropped():
+    from mwongozo_smart.core.models import Programme, ProgrammeAwardLevel
+    from mwongozo_smart.data.institutions import institution_index
+
+    saut = institution_index()["SAUT"]
+    rogue = Programme(
+        code="SAUH99",
+        name="Bachelor of Science in Nursing",
+        institution_code="SAUT",
+        institution_name=saut.name,
+        city=saut.city,
+        region=saut.region,
+        category=ProgrammeCategory.HEALTH,
+        award_level=ProgrammeAwardLevel.BACHELOR,
+    )
+    assert apply_institution_catalog_rules(rogue) is None

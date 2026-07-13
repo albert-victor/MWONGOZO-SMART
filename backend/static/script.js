@@ -1062,6 +1062,8 @@
       print_no_filters: "Zote (hakuna kichujio)",
       print_disclaimer:
         "Hii ni mwongozo tu — thibitisha mwaka wa maombi, capacity, na masharti kwenye tovuti rasmi ya TCU na chuo husika.",
+      print_footer_by: "Imeundwa na",
+      print_footer_tagline: "Mwongozo wa kujiunga vyuo · TCU & NECTA",
       nav_menu: "Menyu",
       reco_loading: "Inachambua na Mwongozo wa TCU",
       reco_step_validate: "Inathibitisha matokeo yako",
@@ -1390,6 +1392,8 @@
       print_no_filters: "All (no filters)",
       print_disclaimer:
         "Guidance only — confirm intake year, capacity, and requirements on official TCU and institution websites.",
+      print_footer_by: "Developed by",
+      print_footer_tagline: "University admission guidance · TCU & NECTA",
       nav_menu: "Menu",
       reco_loading: "Analysing against the TCU guidebook",
       reco_step_validate: "Validating your results",
@@ -2437,6 +2441,7 @@
     MwongozoApi.fetchJson("/meta", { method: "GET" })
       .then(function (m) {
         homeMeta = m || homeMeta;
+        applyExamLookupMeta(m);
         if (metaStatsEl) {
           metaStatsEl.innerHTML =
             '<div class="stat-card glass"><span class="stat-value">' +
@@ -2575,6 +2580,7 @@
       function applyMeta(m) {
         if (mySeq !== landMetaAnimSeq) return;
         homeMeta = m || homeMeta;
+        applyExamLookupMeta(m);
         var p = Number(m.programmes_loaded) || 0;
         var ins = Array.isArray(m.institutions_covered) ? m.institutions_covered.length : 0;
         animateCountTo(nPro, p, 900);
@@ -3214,9 +3220,18 @@
     });
   }
 
-  var NECTA_LOOKUP_YEAR_MAX = 2025;
+  var NECTA_LOOKUP_YEAR_MAX = 2026;
   var NECTA_CSEE_YEAR_MIN = 2003;
   var NECTA_ACSEE_YEAR_MIN = 2005;
+
+  function applyExamLookupMeta(meta) {
+    var exam = meta && meta.exam_lookup;
+    if (!exam) return;
+    if (Number.isFinite(Number(exam.year_max))) NECTA_LOOKUP_YEAR_MAX = Number(exam.year_max);
+    if (Number.isFinite(Number(exam.csee_year_min))) NECTA_CSEE_YEAR_MIN = Number(exam.csee_year_min);
+    if (Number.isFinite(Number(exam.acsee_year_min))) NECTA_ACSEE_YEAR_MIN = Number(exam.acsee_year_min);
+    if (pathwayInput && pathwayInput.value) refreshNectaYearSelect(pathwayInput.value);
+  }
 
   function refreshNectaYearSelect(pathway) {
     if (!nectaExamYear) return;
@@ -4144,6 +4159,127 @@
     light: [142, 197, 255],
   };
 
+  var PDF_AUTHOR = {
+    name: "Albart Mwamalumbili",
+    phone: "+255 748 952 582",
+    phoneTel: "+255748952582",
+    links: [
+      { label: "LinkedIn", url: "https://tz.linkedin.com/in/albart-mwamalumbili-b3b69b377", icon: "linkedin" },
+      { label: "GitHub", url: "https://github.com/albert-victor", icon: "github" },
+      {
+        label: "Instagram",
+        url: "https://www.instagram.com/_i_am_albertvictor?igsh=M2F1cnZvcXo5cmNr",
+        icon: "instagram",
+      },
+    ],
+  };
+
+  function drawPdfTextLink(doc, label, url, x, y, color) {
+    doc.setTextColor.apply(doc, color || PDF_BRAND.light);
+    if (typeof doc.textWithLink === "function") {
+      doc.textWithLink(label, x, y, { url: url });
+    } else {
+      doc.text(label, x, y);
+      var w = doc.getTextWidth(label);
+      doc.link(x, y - 2.4, w, 3.6, { url: url });
+    }
+    return doc.getTextWidth(label);
+  }
+
+  function drawPdfIconPhone(doc, x, y, size, color) {
+    var w = size * 0.52;
+    var h = size;
+    doc.setDrawColor.apply(doc, color);
+    doc.setLineWidth(0.22);
+    doc.roundedRect(x, y - h, w, h, 0.35, 0.35, "S");
+    doc.line(x + w * 0.22, y - h * 0.2, x + w * 0.78, y - h * 0.2);
+    return w + 0.8;
+  }
+
+  function drawPdfIconLinkedIn(doc, x, y, size, color) {
+    doc.setFillColor(10, 102, 194);
+    doc.roundedRect(x, y - size, size, size, 0.25, 0.25, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(size * 2.1);
+    doc.setTextColor(255, 255, 255);
+    doc.text("in", x + size * 0.18, y - size * 0.22);
+    return size + 0.8;
+  }
+
+  function drawPdfIconGitHub(doc, x, y, size, color) {
+    doc.setFillColor(36, 41, 47);
+    doc.circle(x + size / 2, y - size / 2, size / 2, "F");
+    doc.setDrawColor(255, 255, 255);
+    doc.setLineWidth(0.18);
+    var cx = x + size / 2;
+    var cy = y - size / 2;
+    doc.circle(cx, cy - size * 0.08, size * 0.2, "S");
+    doc.line(cx - size * 0.22, cy + size * 0.05, cx - size * 0.34, cy + size * 0.22);
+    doc.line(cx + size * 0.22, cy + size * 0.05, cx + size * 0.34, cy + size * 0.22);
+    return size + 0.8;
+  }
+
+  function drawPdfIconInstagram(doc, x, y, size) {
+    doc.setDrawColor(225, 48, 108);
+    doc.setLineWidth(0.22);
+    doc.roundedRect(x, y - size, size, size, 0.45, 0.45, "S");
+    doc.circle(x + size / 2, y - size / 2, size * 0.24, "S");
+    doc.circle(x + size * 0.74, y - size * 0.74, size * 0.07, "F");
+    return size + 0.8;
+  }
+
+  function drawPdfFooterIcon(doc, type, x, y, size, color) {
+    if (type === "phone") return drawPdfIconPhone(doc, x, y, size, color);
+    if (type === "linkedin") return drawPdfIconLinkedIn(doc, x, y, size, color);
+    if (type === "github") return drawPdfIconGitHub(doc, x, y, size, color);
+    if (type === "instagram") return drawPdfIconInstagram(doc, x, y, size);
+    return 0;
+  }
+
+  function measurePdfFooterContactRow(doc) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.6);
+    var iconSize = 2.4;
+    var sepW = doc.getTextWidth("   ");
+    var phoneIconW = iconSize * 0.52 + 0.8;
+    var phoneW = doc.getTextWidth(PDF_AUTHOR.phone);
+    var total = phoneIconW + phoneW;
+    (PDF_AUTHOR.links || []).forEach(function (item) {
+      total += sepW + iconSize + 0.8 + doc.getTextWidth(item.label);
+    });
+    return { total: total, iconSize: iconSize, sepW: sepW };
+  }
+
+  function drawPdfFooterContactRow(doc, x, y, color) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.6);
+    var layout = measurePdfFooterContactRow(doc);
+    var cursor = x;
+    var iconSize = layout.iconSize;
+
+    cursor += drawPdfFooterIcon(doc, "phone", cursor, y, iconSize, color);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.6);
+    doc.setTextColor.apply(doc, color);
+    if (typeof doc.textWithLink === "function") {
+      doc.textWithLink(PDF_AUTHOR.phone, cursor, y, { url: "tel:" + PDF_AUTHOR.phoneTel });
+    } else {
+      doc.text(PDF_AUTHOR.phone, cursor, y);
+      doc.link(cursor, y - 2.4, doc.getTextWidth(PDF_AUTHOR.phone), 3.6, { url: "tel:" + PDF_AUTHOR.phoneTel });
+    }
+    cursor += doc.getTextWidth(PDF_AUTHOR.phone);
+
+    (PDF_AUTHOR.links || []).forEach(function (item) {
+      doc.setTextColor(120, 130, 148);
+      doc.text("   ", cursor, y);
+      cursor += layout.sepW;
+      cursor += drawPdfFooterIcon(doc, item.icon, cursor, y, iconSize, color);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6.6);
+      cursor += drawPdfTextLink(doc, item.label, item.url, cursor, y, PDF_BRAND.light);
+    });
+  }
+
   function drawPdfPageChrome(doc, opts) {
     opts = opts || {};
     var pageW = doc.internal.pageSize.getWidth();
@@ -4233,12 +4369,57 @@
     var pageH = doc.internal.pageSize.getHeight();
     var marginX = opts.marginX || 10;
     var L = opts.L || I18N.sw;
+    var footerH = 13;
+    var footerTop = pageH - footerH;
+    var pageNum = doc.internal.getCurrentPageInfo().pageNumber;
+    var totalPages = doc.internal.getNumberOfPages();
+    var centerX = pageW / 2;
+
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(6.2);
-    doc.setTextColor(148, 163, 184);
-    doc.text("MWONGOZO SMART RECS · TCU & NECTA", marginX, pageH - 4.5);
-    doc.text(L.print_disclaimer || "", marginX, pageH - 8, { maxWidth: pageW - marginX * 2 - 20 });
-    doc.text(String(doc.internal.getNumberOfPages()), pageW - marginX - 2, pageH - 4.5, { align: "right" });
+    doc.setFontSize(6);
+    doc.setTextColor.apply(doc, PDF_BRAND.slate);
+    doc.text(L.print_disclaimer || "", marginX, footerTop - 2.2, {
+      maxWidth: pageW - marginX * 2,
+    });
+
+    doc.setFillColor.apply(doc, PDF_BRAND.navy);
+    doc.rect(0, footerTop, pageW, footerH, "F");
+    doc.setFillColor.apply(doc, PDF_BRAND.gold);
+    doc.rect(0, footerTop, pageW, 0.6, "F");
+    doc.setFillColor.apply(doc, PDF_BRAND.sky);
+    doc.rect(0, footerTop, 2, footerH, "F");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(255, 255, 255);
+    doc.text("MWONGOZO SMART", marginX + 2.2, footerTop + 4.2);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(5.6);
+    doc.setTextColor.apply(doc, PDF_BRAND.light);
+    doc.text(L.print_footer_tagline || "TCU & NECTA", marginX + 2.2, footerTop + 7.4);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.4);
+    doc.setTextColor.apply(doc, PDF_BRAND.light);
+    var byPrefix = (L.print_footer_by || "Developed by") + " ";
+    var byPrefixW = doc.getTextWidth(byPrefix);
+    var nameW = doc.getTextWidth(PDF_AUTHOR.name);
+    var byX = centerX - (byPrefixW + nameW) / 2;
+    doc.text(byPrefix, byX, footerTop + 4.4);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(255, 255, 255);
+    doc.text(PDF_AUTHOR.name, byX + byPrefixW, footerTop + 4.4);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.8);
+    doc.setTextColor(255, 255, 255);
+    doc.text(String(pageNum) + " / " + String(totalPages), pageW - marginX, footerTop + 4.2, {
+      align: "right",
+    });
+
+    var contactLayout = measurePdfFooterContactRow(doc);
+    drawPdfFooterContactRow(doc, centerX - contactLayout.total / 2, footerTop + 10.2, PDF_BRAND.light);
   }
 
   function buildPdfTableBody(items, L) {
@@ -4346,7 +4527,7 @@
             6: { cellWidth: 20, fontSize: 6.8 },
             7: { cellWidth: "auto", textColor: PDF_BRAND.slate, fontSize: 6.8 },
           },
-          margin: { left: marginX, right: marginX, top: 12, bottom: 16 },
+          margin: { left: marginX, right: marginX, top: 12, bottom: 18 },
           didDrawPage: function (data) {
             if (data.pageNumber > 1) {
               drawPdfPageChrome(doc, { marginX: marginX, L: L, isFirst: false });

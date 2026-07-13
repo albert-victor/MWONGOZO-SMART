@@ -42,7 +42,7 @@ from mwongozo_smart.core.models import (
     RuleTrace,
     StudentResult,
 )
-from mwongozo_smart.utils.grade_converter import confidence_band_from_score, grade_at_least
+from mwongozo_smart.utils.grade_converter import TCU_STEM_FLOOR_POINTS, confidence_band_from_score, grade_at_least
 
 
 class TCURuleEngine:
@@ -467,7 +467,7 @@ class TCURuleEngine:
                 ProgrammeCategory.COMPUTING,
             }:
                 readiness = a_level_sensitive_readiness(student)
-                stem_floor = 5.0
+                stem_floor = TCU_STEM_FLOOR_POINTS
                 if programme.category == ProgrammeCategory.ENGINEERING:
                     stem_ready = a_level_engineering_stem_ready(student)
                     stem_hint = (

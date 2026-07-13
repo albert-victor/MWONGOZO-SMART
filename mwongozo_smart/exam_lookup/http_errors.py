@@ -3,12 +3,12 @@ from __future__ import annotations
 import httpx
 
 NECTA_ONLINE_HINT_SW = (
-    "NECTA online (onlinesys.necta.go.tz) huweka miaka ya karibu tu; miaka kama 2020 mara nyingi imeondolewa. "
-    "Jaribu mwaka unaopatikana (mfano 2022–2026). Hakikisha umechagua Form 4 kwa CSEE au Form 6 kwa ACSEE."
+    "NECTA huweka miaka ya karibu kwenye onlinesys.necta.go.tz na matokeo.necta.go.tz (mfano ACSEE 2026). "
+    "Jaribu mwaka unaopatikana na hakikisha umechagua Form 4 kwa CSEE au Form 6 kwa ACSEE."
 )
 NECTA_ONLINE_HINT_EN = (
-    "The NECTA online portal often keeps only recent years; older years such as 2020 may return 404. "
-    "Try an available year (e.g. 2022–2026). Confirm you use Form 4 / CSEE or Form 6 / ACSEE — centre URLs differ."
+    "NECTA publishes recent years on onlinesys.necta.go.tz and matokeo.necta.go.tz (e.g. ACSEE 2026). "
+    "Try an available year and confirm you use Form 4 / CSEE or Form 6 / ACSEE — centre URLs differ."
 )
 
 TETEA_HINT_SW = (

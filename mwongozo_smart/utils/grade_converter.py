@@ -2,6 +2,14 @@ from __future__ import annotations
 
 from mwongozo_smart.core.models import ALevelScheme
 
+# TCU Bachelor's Guidebook 2025/2026 — Table 1 & Table 2 (general vs health minima).
+TCU_GENERAL_MIN_POINTS = 4.0
+TCU_HEALTH_MIN_POINTS = 6.0
+TCU_STEM_FLOOR_POINTS = 5.0
+
+# ACSEE cohort year → grading scheme (TCU Table 1).
+_ACSEE_SCHEME_2014_2015 = frozenset({2014, 2015})
+
 ALPHABETICAL_GRADE_ORDER = {
     "A": 5.0,
     "B": 4.0,
@@ -80,3 +88,36 @@ def confidence_band_from_score(score: float) -> str:
     if score >= 30:
         return "Low"
     return "Very Low"
+
+
+def infer_a_level_scheme_for_exam_year(exam_year: int) -> ALevelScheme:
+    """Map ACSEE sitting year to the TCU grading scheme for that cohort."""
+    if exam_year in _ACSEE_SCHEME_2014_2015:
+        return ALevelScheme.YEAR_2014_2015
+    if exam_year < 2014:
+        return ALevelScheme.PRE_2014
+    return ALevelScheme.POST_2016
+
+
+def resolve_a_level_scheme(
+    scheme: ALevelScheme,
+    *,
+    exam_year: int | None,
+) -> tuple[ALevelScheme, list[str]]:
+    """
+    Pick the TCU scheme for point calculations.
+
+    When exam_year is known (NECTA lookup), always use the cohort-appropriate scheme.
+    When only a manual scheme is given, keep it but warn if it disagrees with exam_year.
+    """
+    warnings: list[str] = []
+    if exam_year is None:
+        return scheme, warnings
+
+    inferred = infer_a_level_scheme_for_exam_year(exam_year)
+    if scheme != inferred:
+        warnings.append(
+            f"A-Level scheme adjusted from {scheme.value} to {inferred.value} "
+            f"for ACSEE year {exam_year} (TCU Table 1)."
+        )
+    return inferred, warnings
