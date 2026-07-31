@@ -28,6 +28,7 @@ from mwongozo_smart.exam_lookup.acsee_service import (
     student_result_to_api_input,
 )
 from mwongozo_smart.exam_lookup.constants import ACSEE_YEAR_MIN, CSEE_YEAR_MIN, EXAM_LOOKUP_YEAR_MAX
+from mwongozo_smart.loan_guidance import build_loan_guidance
 from mwongozo_smart.loan_tracking import (
     build_loan_tracking,
     list_demo_references,
